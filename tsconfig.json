@@ -1,6 +1,8 @@
 {
+  "//": "noEmit is repeated here: before `orca plugin types .` the extended file is missing, and tsc would write .js next to every source.",
   "extends": "./.orca/types/tsconfig.json",
   "compilerOptions": {
+    "noEmit": true,
     "types": ["orca", "orca-host", "orca-frame", "orca-worker", "orca-services", "orca-testing", "node"],
     "typeRoots": ["./.orca/types", "./node_modules/@types"]
   },
