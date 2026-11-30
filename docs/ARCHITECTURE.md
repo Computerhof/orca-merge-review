@@ -19,6 +19,7 @@ src/
     reviewExport.ts     Review als Markdown (Vergleich, Commits, Dateien, Notizen)
     readiness.ts        K10: Wie bereit ist ein Workspace? (Sortierung, Beschriftung)
     launchPrompt.ts     Hat ein gestarteter Agent angefangen? (Status „working“, Frist 30 s)
+    typeable.ts         Text fürs Terminal: eine Zeile, Shell-Zeichen als Vollbreite-Zeichen
     testDetect.ts       Testbefehl aus den Projektdateien vorschlagen (nur Vorschlag)
   run/                  ── kennt Orca nicht; läuft in CI ──
     command.ts          Testbefehl ausführen: Exit-Code, letzte Zeilen, Zeitlimit, Abbruch (ganzer Prozessbaum)
@@ -34,7 +35,8 @@ src/
     operations.ts       Merge/Rebase/Cherry-Pick: parken → ausführen → offen oder fertig (Undo, Zurückholen, Tests)
     monitor.ts          Merge-Zustand pro Workspace (Cache für Hook und Status-Leiste)
     reviewTab.ts        Hilfsdatei schreiben + editor.open
-    agents.ts           Anmerkung zustellen (laufend → fortsetzen → neu), Warteschlange, Agent ohne Start-Prompt melden
+    agents.ts           Anmerkung zustellen (laufend → fortsetzen → neu), Warteschlange, Agent ohne Start-Prompt melden;
+                        tippt nur in Terminals mit gemeldetem Agenten, immer über typeable()
     watch.ts            Merge-Wächter als Orca-Automation
     circles.ts          K13 Speichern = gelöst, K14 Merge-Hinweis im Prompt, K15 Zum Agenten
     overview.ts         K10: alle Workspaces des Projekts gegen die Base (gecacht pro Commit-Paar)

@@ -7,6 +7,24 @@ oder einer Capability-Erweiterung, die Nutzer neu freigeben müssen.
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-11-30
+
+### Behoben
+- **Eintippen nur in Terminals mit gemeldetem Agenten:** Merge & Review tippt einen Auftrag nur noch in ein Terminal,
+  für das Orca einen Agenten gemeldet hat (Statusmeldung `agent.status.changed` für genau dieses Terminal bzw. sein
+  Eintrag in `agents.list`). „Auftrag eintippen“ lehnt sonst mit Hinweis ab und bleibt angeboten. Eine fortgesetzte
+  Session, die sich nach 45 s nicht gemeldet hat, bekommt den Auftrag nicht mehr blind eingetippt; das Panel bietet
+  ihn stattdessen an.
+- **Eingetippter Text ist für eine Shell neutral:** Was das Plugin in ein Terminal tippt, ist eine Zeile ohne
+  Steuerzeichen; Zeichen mit Bedeutung für eine Shell (u. a. `` ` ``, `$`, `;`, `|`, `&`, Klammern, Anführungszeichen)
+  erscheinen als gleich aussehende Vollbreite-Zeichen (`core/typeable.ts`). Das betrifft Branch-Namen,
+  Commit-Betreffe, Pfade und die eigene Anmerkung; der Start-Auftrag eines neuen Agenten (`agent.launch`) bleibt
+  unverändert.
+
+### Geändert
+- **Agenten-Prompts ohne Backticks:** Namen stehen in Anführungszeichen („feature“ bzw. “feature”), Befehle als
+  Klartext; die Testausgabe im Reparatur-Auftrag ist mit `│` eingerückt statt in einem Markdown-Block.
+
 ### Repository
 - **Typecheck schreibt keine `.js` mehr in `src/`:** Lief `npm run check` vor `orca plugin types .`, fehlte die
   geerbte `.orca/types/tsconfig.json` samt `noEmit`, und `tsc -p .` legte trotz Fehlern neben jede Quelle eine

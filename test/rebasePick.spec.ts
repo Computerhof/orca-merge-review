@@ -319,16 +319,16 @@ test('guard, prompts and outcomes of a rebase in English', () =>
     assert.equal(m.rebased('main'), 'Rebased onto main.')
     assert.equal(m.picked(1), '1 commit taken over by cherry-pick.')
     const hint = mergeHintPrompt({ source: 'main', open: 1, kind: 'rebase' })
-    assert.match(hint, /^\[Merge & Review\] A rebase onto `main` is in progress in this workspace\. 1 file still has conflicts\. /)
+    assert.match(hint, /^\[Merge & Review\] A rebase onto “main” is in progress in this workspace\. 1 file still has conflicts\. /)
     assert.match(hint, /no --continue\/--skip\/--abort/)
     assert.ok(!hint.includes('\n'))
   }))
 
 test('prompts name the running operation and its rules', () => {
   const hint = mergeHintPrompt({ source: 'abc1234', open: 0, kind: 'cherry-pick' })
-  assert.match(hint, /^\[Merge & Review\] In diesem Workspace läuft ein Cherry-Pick von `abc1234`\. Cherry-Pick nicht fortsetzen/)
+  assert.match(hint, /^\[Merge & Review\] In diesem Workspace läuft ein Cherry-Pick von „abc1234“\. Cherry-Pick nicht fortsetzen/)
   assert.ok(!hint.includes('\n'))
-  assert.match(mergeHintPrompt({ source: 'feature', open: 2 }), /läuft ein Merge von `feature`/)
+  assert.match(mergeHintPrompt({ source: 'feature', open: 2 }), /läuft ein Merge von „feature“/)
 
   const p = resolveConflictsPrompt({
     target: 'HEAD',
@@ -336,7 +336,7 @@ test('prompts name the running operation and its rules', () => {
     files: ['a.txt'],
     op: { kind: 'rebase', branch: 'feature', step: { current: 2, total: 5, commit: 'abc1234', subject: 'Login' } }
   })
-  assert.match(p, /^In diesem Workspace läuft ein Rebase von `feature` auf `main` \(Commit 2 von 5: abc1234 Login\), mit Konflikten in:\n- a\.txt\n/)
+  assert.match(p, /^In diesem Workspace läuft ein Rebase von „feature“ auf „main“ \(Commit 2 von 5: abc1234 Login\), mit Konflikten in:\n- a\.txt\n/)
   assert.match(p, /git show REBASE_HEAD/)
   assert.match(p, /„ours“\/HEAD für die Basis/)
   assert.match(p, /Committe NICHT, setze den Rebase NICHT fort/)
@@ -348,7 +348,7 @@ test('prompts name the running operation and its rules', () => {
     files: ['a.txt'],
     op: { kind: 'cherry-pick', branch: null, step: { current: 1, total: 1, commit: 'abc1234', subject: 'Fix' } }
   })
-  assert.match(pick, /^In diesem Workspace läuft ein Cherry-Pick von `abc1234` auf `main` \(Commit 1 von 1: abc1234 Fix\)/)
+  assert.match(pick, /^In diesem Workspace läuft ein Cherry-Pick von „abc1234“ auf „main“ \(Commit 1 von 1: abc1234 Fix\)/)
   assert.match(pick, /git show CHERRY_PICK_HEAD/)
   assert.ok(!pick.includes('„ours“'))
 })

@@ -5,6 +5,10 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import * as main from './worker'
 import { divergentRepo, hostResults } from './testing/fixture'
+import type { OrcaWorkerApi } from 'orca/worker'
+import { PendingSends } from './worker/agents'
+import { resolveConflictsPrompt } from './core/prompts'
+import { isTypeable } from './core/typeable'
 
 const manifest = {
   events: ['workspace.changed', 'agent.status.changed', 'workspace.removed'],
@@ -373,7 +377,7 @@ test('rebase.run stops on a conflict, the state and guard know it, op.continue f
     // The conflict agent learns it is a rebase and that it must not continue it.
     await worker.request('agent.resolveConflicts', {})
     const p = host.callsOf('agent.launch')[0] as { prompt: string }
-    assert.match(p.prompt, /läuft ein Rebase von `feature` auf `main`/)
+    assert.match(p.prompt, /läuft ein Rebase von „feature“ auf „main“/)
     assert.match(p.prompt, /setze den Rebase NICHT fort/)
 
     await assert.rejects(worker.request('op.continue', {}), /ungelöste/)
@@ -447,6 +451,100 @@ test('merge.abort aborts a rebase; in English the outcome reads in English', asy
     assert.equal(clean.message, 'Already up to date: the branch is already based on feature.')
   } finally {
     await worker.request('ui.locale', { locale: 'de' })
+    await worker.deactivate()
+  }
+})
+
+/** Just enough of the worker API for PendingSends: what it types, what it posts to the panel. */
+function fakeOrca() {
+  const typed: { terminalId: string; text: string }[] = []
+  const posts: { name: string; data: unknown }[] = []
+  const orca = {
+    host: {
+      call: async (method: string, params: { terminalId: string; text: string }) => {
+        if (method === 'terminal.sendText') typed.push({ terminalId: params.terminalId, text: params.text })
+        return { accepted: true }
+      }
+    },
+    panels: { post: (name: string, data: unknown) => void posts.push({ name, data }) },
+    log: () => {}
+  }
+  return { orca: orca as unknown as OrcaWorkerApi, typed, posts }
+}
+
+// A legal branch name with command substitution, backticks and a semicolon.
+const ODD_BRANCH = 'feature$(mkdir${IFS}m1)`mkdir${IFS}m2`;mkdir${IFS}m3'
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+test('a terminal without a reported agent gets nothing typed; the panel asks, and types once an agent reports', async () => {
+  const { orca, typed, posts } = fakeOrca()
+  const pending = new PendingSends(orca)
+  try {
+    const prompt = resolveConflictsPrompt({ target: 'main', source: ODD_BRANCH, files: ['src/$(mkdir m4)/a.ts'] })
+    pending.watchLaunch('ws-main', 'term-1', prompt, 10)
+    await wait(40)
+    assert.deepEqual(pending.stalledOf('ws-main'), { terminalId: 'term-1' })
+    assert.ok(posts.some((p) => p.name === 'repo.changed'))
+
+    // No agent status for term-1: refuse, type nothing, keep offering it.
+    await assert.rejects(pending.retry('ws-main'), /noch kein Agent gemeldet/)
+    assert.equal(typed.length, 0)
+    assert.deepEqual(pending.stalledOf('ws-main'), { terminalId: 'term-1' })
+    // A status for another terminal proves nothing about term-1.
+    pending.onStatus('term-2', 'waiting')
+    await assert.rejects(pending.retry('ws-main'), /noch kein Agent gemeldet/)
+
+    // Orca reports an agent in term-1: now the prompt is typed, as one inert line.
+    pending.onStatus('term-1', 'waiting')
+    await pending.retry('ws-main')
+    assert.equal(typed.length, 1)
+    assert.equal(typed[0].terminalId, 'term-1')
+    assert.ok(isTypeable(typed[0].text), typed[0].text)
+    assert.ok(typed[0].text.includes('feature＄（mkdir＄｛IFS｝m1）｀mkdir＄｛IFS｝m2｀；mkdir＄｛IFS｝m3'))
+    assert.equal(pending.stalledOf('ws-main'), null)
+  } finally {
+    pending.dispose()
+  }
+})
+
+test('a resumed session without any agent status gets nothing typed after the fallback; the panel asks instead', async () => {
+  const { orca, typed, posts } = fakeOrca()
+  const pending = new PendingSends(orca)
+  try {
+    pending.add('term-resumed', `Review-Anmerkung zu ${ODD_BRANCH}`, 'ws-main', 10)
+    await wait(40)
+    assert.equal(typed.length, 0)
+    assert.deepEqual(pending.stalledOf('ws-main'), { terminalId: 'term-resumed' })
+    assert.ok(posts.some((p) => p.name === 'repo.changed'))
+
+    // With a status from the agent, a waiting text is typed at once, inert.
+    pending.add('term-ok', `note on ${ODD_BRANCH}`, 'ws-other', 10_000)
+    pending.onStatus('term-ok', 'waiting')
+    await wait(10)
+    assert.equal(typed.length, 1)
+    assert.equal(typed[0].terminalId, 'term-ok')
+    assert.ok(isTypeable(typed[0].text), typed[0].text)
+  } finally {
+    pending.dispose()
+  }
+})
+
+test('a review note typed into a running agent holds no shell syntax, whatever the path holds', async () => {
+  const dir = divergentRepo()
+  const host = mockHost({
+    results: hostResults(dir, {
+      'agents.list': { agents: [{ terminalId: 'term-agent', title: 'claude', agent: 'claude', state: 'waiting', stateStartedAt: 0 }] },
+      'terminal.sendText': { accepted: true }
+    })
+  })
+  const worker = await mountWorker(main, { host, ...manifest })
+  try {
+    await worker.request('agent.feedback', { source: 'feature', path: 'src/$(mkdir m4)/a`mkdir m5`;b.ts', note: 'Bitte; prüfen' })
+    const sent = host.callsOf('terminal.sendText')[0] as { terminalId: string; text: string }
+    assert.equal(sent.terminalId, 'term-agent')
+    assert.ok(isTypeable(sent.text), sent.text)
+    assert.ok(!sent.text.includes('`'))
+  } finally {
     await worker.deactivate()
   }
 })

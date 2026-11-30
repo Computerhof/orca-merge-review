@@ -2,22 +2,42 @@
 import type { OrcaWorkerApi } from 'orca/worker'
 import type { AgentDelivery } from '../types.ts'
 import { isWorkState, LAUNCH_DEADLINE_MS } from '../core/launchPrompt.ts'
+import { UserError } from '../core/repo.ts'
+import { typeable } from '../core/typeable.ts'
+import { m } from './messages.ts'
 
 type AgentKind = string
 
 
-/** Waits for a resumed agent to be ready before typing into it. */
+/**
+ * Types into agent terminals, and only there. Proof that an agent runs in a terminal is a status
+ * Orca reported for exactly that terminal: an `agent.status.changed` event (`onStatus`), or, for an
+ * agent the plugin did not start, its row in `agents.list`. Without that proof nothing is typed:
+ * the terminal may still (or again) be a shell, and the panel asks the person instead. What is
+ * typed goes through `typeable()` as well, so a shell would only see words.
+ */
 export class PendingSends {
-  private readonly waiting = new Map<string, { text: string; timer: ReturnType<typeof setTimeout> }>()
+  private readonly waiting = new Map<string, { text: string; originId: string; timer: ReturnType<typeof setTimeout> }>()
+  /** Terminals Orca reported an agent status for since the worker started. */
+  private readonly reported = new Set<string>()
   private readonly orca: OrcaWorkerApi
 
   constructor(orca: OrcaWorkerApi) {
     this.orca = orca
   }
 
-  add(terminalId: string, text: string, fallbackMs = 45_000): void {
-    const timer = setTimeout(() => void this.flush(terminalId), fallbackMs)
-    this.waiting.set(terminalId, { text, timer })
+  /**
+   * Types `text` into a resumed agent once it reports it can take input. Without any report by
+   * `fallbackMs`, nothing is typed: the panel of `originId` offers to type it instead.
+   */
+  add(terminalId: string, text: string, originId: string, fallbackMs = 45_000): void {
+    const timer = setTimeout(() => void this.flushOrAsk(terminalId), fallbackMs)
+    this.waiting.set(terminalId, { text, originId, timer })
+  }
+
+  /** True when Orca reported an agent status for this terminal. */
+  hasAgent(terminalId: string): boolean {
+    return this.reported.has(terminalId)
   }
 
   /** Drops what is still waiting (the worker stops). */
@@ -43,8 +63,7 @@ export class PendingSends {
     const atDeadline = () => {
       if (!this.launches.delete(terminalId)) return // it started working meanwhile
       this.orca.log(`launch prompt for ${terminalId}: the agent did not start working; asking the person`)
-      this.stalled.set(originId, { terminalId, prompt })
-      this.orca.panels.post('repo.changed', { workspaceId: originId, reason: 'agent' })
+      this.ask(originId, terminalId, prompt)
     }
     this.launches.set(terminalId, { timer: setTimeout(atDeadline, deadlineMs) })
   }
@@ -55,11 +74,18 @@ export class PendingSends {
     return s ? { terminalId: s.terminalId } : null
   }
 
-  /** Types the stalled agent's prompt into its terminal (the person asked for it). */
+  /**
+   * Types the stalled agent's prompt into its terminal (the person asked for it), but only once
+   * Orca reported an agent there; until then it refuses and the panel keeps offering it.
+   */
   async retry(originId: string): Promise<void> {
     const s = this.stalled.get(originId)
     if (!s) return
-    await this.orca.host.call('terminal.sendText', { terminalId: s.terminalId, text: oneLine(s.prompt), enter: true })
+    if (!this.hasAgent(s.terminalId)) {
+      this.orca.log(`retry for ${s.terminalId}: no agent status reported for this terminal; not typing`)
+      throw new UserError(m.noAgentReported)
+    }
+    await this.orca.host.call('terminal.sendText', { terminalId: s.terminalId, text: typeable(s.prompt), enter: true })
     this.stalled.delete(originId)
   }
 
@@ -70,6 +96,7 @@ export class PendingSends {
   /** Called from agent.status.changed: a waiting or done agent can take input; a working one got its prompt. */
   onStatus(terminalId: string | undefined, state: string): void {
     if (!terminalId) return
+    this.reported.add(terminalId)
     const launch = this.launches.get(terminalId)
     if (launch && isWorkState(state)) {
       clearTimeout(launch.timer)
@@ -79,30 +106,31 @@ export class PendingSends {
       for (const [origin, st] of this.stalled) if (st.terminalId === terminalId) this.stalled.delete(origin)
     }
     if (this.waiting.has(terminalId) && (state === 'waiting' || state === 'done')) {
-      void this.flush(terminalId)
+      void this.flushOrAsk(terminalId)
     }
   }
 
-  private async flush(terminalId: string): Promise<void> {
+  private ask(originId: string, terminalId: string, prompt: string): void {
+    this.stalled.set(originId, { terminalId, prompt })
+    this.orca.panels.post('repo.changed', { workspaceId: originId, reason: 'agent' })
+  }
+
+  private async flushOrAsk(terminalId: string): Promise<void> {
     const entry = this.waiting.get(terminalId)
     if (!entry) return
     this.waiting.delete(terminalId)
     clearTimeout(entry.timer)
+    if (!this.hasAgent(terminalId)) {
+      this.orca.log(`pending send to ${terminalId}: no agent status reported for this terminal; asking the person`)
+      this.ask(entry.originId, terminalId, entry.text)
+      return
+    }
     try {
-      await this.orca.host.call('terminal.sendText', { terminalId, text: entry.text, enter: true })
+      await this.orca.host.call('terminal.sendText', { terminalId, text: typeable(entry.text), enter: true })
     } catch (error) {
       this.orca.log(`pending send to ${terminalId}: ${(error as Error).message}`)
     }
   }
-}
-
-/** A running agent's TUI submits on Enter, so text typed into it must be one line. */
-export function oneLine(text: string): string {
-  return text
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter(Boolean)
-    .join(' · ')
 }
 
 /**
@@ -117,10 +145,11 @@ export async function deliverToAgent(
   agent: AgentKind,
   originId = workspaceId
 ): Promise<AgentDelivery> {
+  // Orca lists a terminal here only with the agent status it reported for it: the proof to type.
   const { agents } = await orca.host.call('agents.list', { workspaceId })
   const live = agents.find((a) => a.terminalId && a.state !== 'working') ?? agents.find((a) => a.terminalId)
   if (live?.terminalId) {
-    await orca.host.call('terminal.sendText', { terminalId: live.terminalId, text: oneLine(prompt), enter: true })
+    await orca.host.call('terminal.sendText', { terminalId: live.terminalId, text: typeable(prompt), enter: true })
     return { how: 'sent', terminalId: live.terminalId }
   }
 
@@ -134,7 +163,7 @@ export async function deliverToAgent(
           agent: last.agent as never,
           sessionId: last.sessionId
         })
-        pending.add(resumed.terminalId, oneLine(prompt))
+        pending.add(resumed.terminalId, prompt, originId)
         return { how: 'resumed', terminalId: resumed.terminalId }
       }
     } catch (error) {

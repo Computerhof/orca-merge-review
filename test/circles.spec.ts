@@ -57,7 +57,7 @@ test('the merge hint is one line, tagged, and names the open conflicts', () => {
   const hint = mergeHintPrompt({ source: 'feature', open: 2 })
   assert.ok(!hint.includes('\n'), 'one line: a TUI submits on Enter')
   assert.ok(hint.startsWith(MERGE_HINT_TAG))
-  assert.match(hint, /`feature`/)
+  assert.match(hint, /„feature“/)
   assert.match(hint, /2 Datei\(en\) haben noch Konflikte/)
   assert.doesNotMatch(mergeHintPrompt({ source: 'x', open: 0 }), /Konflikte\. /)
 })

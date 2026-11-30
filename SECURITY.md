@@ -16,6 +16,10 @@ starten, in Agent-Terminals schreiben und Orca-Automationen anlegen. Die Liste d
 - Branch-Namen werden mit `git rev-parse --verify --end-of-options` geprüft; Werte, die wie Optionen aussehen, werden abgelehnt.
 - Dateioperationen bei Konflikten gelten nur für Dateien, die Git tatsächlich als ungemergt führt; Pfade mit `..`, absolute Pfade und NUL-Zeichen werden abgelehnt.
 - Der Review-Tab setzt Dateiinhalte, Commit-Nachrichten und Branch-Namen ausschließlich als Text ins DOM (kein `innerHTML`).
+- In ein Terminal tippt das Plugin (`terminal.sendText`) nur, wenn Orca für genau dieses Terminal einen Agenten
+  gemeldet hat (`agent.status.changed` oder `agents.list`); sonst fragt das Panel. Der getippte Text ist eine Zeile
+  ohne Steuerzeichen, Shell-Zeichen werden durch Vollbreite-Zeichen ersetzt (`src/core/typeable.ts`), und
+  Agenten-Prompts enthalten keine Backticks. Tests prüfen das mit `sh` und PowerShell.
 - Der Agenten-Schutz ist eine **Leitplanke, keine Sicherheitsgrenze**: Er liest den Befehl wie eine Shell und erkennt typische zerstörerische Git-Befehle, ein entschlossener Prozess kann ihn umgehen (Skripte, Aliase, andere Werkzeuge als die Shell). Fällt der Worker aus, lässt Orca den Befehl durch (`onError: pass`), damit Agenten nicht blockiert werden.
 - **Unter Windows blockiert der Schutz nicht (Orca 1.4.271 bis mindestens 1.4.274).** Orcas Hook-Programm
   (`orca-agent-hook.exe`) beantwortet Claude Codes `PreToolUse` unter Windows immer mit `{}`, ohne die Entscheidung

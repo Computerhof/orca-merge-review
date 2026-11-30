@@ -45,6 +45,8 @@ export const m = messages({
     testCommandOneLine: 'Der Testbefehl muss eine Zeile sein (höchstens 500 Zeichen).',
     typingRefused: (reason: string) =>
       `Orca hat das Eintippen abgelehnt (${reason}). Bitte den Auftrag im Terminal des Agenten selbst abschicken.`,
+    noAgentReported:
+      'In diesem Terminal hat sich noch kein Agent gemeldet; Merge & Review tippt dort nichts ein. Sieh im Terminal nach: Läuft der Agent, versuch es noch einmal oder gib den Auftrag selbst ein.',
     watchOnBase: 'Dieser Workspace ist selbst die Base. Der Merge-Wächter gehört in einen Feature-Workspace.',
 
     // ---- circles.ts
@@ -125,6 +127,8 @@ export const m = messages({
     testCommandOneLine: 'The test command must be a single line (at most 500 characters).',
     typingRefused: (reason: string) =>
       `Orca refused to type the task in (${reason}). Please send it yourself in the agent's terminal.`,
+    noAgentReported:
+      "No agent has reported in this terminal yet, so Merge & Review types nothing there. Check the terminal: if the agent runs, try again or enter the task yourself.",
     watchOnBase: 'This workspace is the base itself. The merge watch belongs in a feature workspace.',
 
     // ---- circles.ts

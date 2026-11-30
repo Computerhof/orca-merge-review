@@ -65,14 +65,14 @@ test('agent prompts: English text, same tag, same shape', async () => {
   const de = mergeHintPrompt({ source: 'feature', open: 2 })
   await inEnglish(() => {
     const en = mergeHintPrompt({ source: 'feature', open: 2 })
-    assert.ok(en.startsWith(`${MERGE_HINT_TAG} A merge of \`feature\` is in progress in this workspace. 2 files still have conflicts. `))
+    assert.ok(en.startsWith(`${MERGE_HINT_TAG} A merge of “feature” is in progress in this workspace. 2 files still have conflicts. `))
     assert.ok(!en.includes('\n'), 'a prompt typed into a running agent stays one line')
     assert.ok(mergeHintPrompt({ source: 'x', open: 1 }).includes('1 file still has conflicts.'))
     assert.ok(!mergeHintPrompt({ source: 'x', open: 0 }).includes('conflicts.'))
-    assert.match(resolveConflictsPrompt({ target: 'main', source: 'feature', files: ['a.txt'] }), /^A merge of `feature` into `main` is in progress[^\n]*\n- a\.txt\n\nTask: /)
+    assert.match(resolveConflictsPrompt({ target: 'main', source: 'feature', files: ['a.txt'] }), /^A merge of “feature” into “main” is in progress[^\n]*\n- a\.txt\n\nTask: /)
     assert.match(mergeWatchPrompt({ base: 'main' }), /^Merge watch \(Merge & Review\)/)
   })
-  assert.ok(de.startsWith(`${MERGE_HINT_TAG} In diesem Workspace läuft ein Merge von \`feature\`. 2 Datei(en) haben noch Konflikte. `))
+  assert.ok(de.startsWith(`${MERGE_HINT_TAG} In diesem Workspace läuft ein Merge von „feature“. 2 Datei(en) haben noch Konflikte. `))
 })
 
 test('readiness labels and test suggestions follow the language', async () => {
