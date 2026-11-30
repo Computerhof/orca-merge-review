@@ -7,6 +7,10 @@ oder einer Capability-Erweiterung, die Nutzer neu freigeben müssen.
 
 ## [Unreleased]
 
+### Dokumentation
+- CONTRIBUTING: Release zum Arbeiten installieren, Dev-Plugin nur in einem eigenen Worktree; ein Versionswechsel im
+  Dev-Ordner schaltet das Plugin bis zur neuen Freigabe ab.
+
 ## [0.5.1] - 2026-11-30
 
 ### Behoben
