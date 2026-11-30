@@ -15,6 +15,18 @@ mit `trusted-worker` erneut eine Freigabe (Status `pending`), auch ohne neue Rec
 Dateien wie `TASKS.md` oder `scratch/`. Prüfe die angezeigte Rechteliste und gib dann mit dem Fingerabdruck frei,
 den Orca ausgibt: `orca plugin enable local.merge-review --approve <fingerprint>`.
 
+Mit Orca 1.4.282 liefen reine Code-Änderungen ohne neue Freigabe weiter. Ein Branch-Wechsel oder `git pull`, der die
+Version in `orca-plugin.json` ändert, schaltet das Dev-Plugin aber ab, bis es neu freigegeben ist; das Panel zeigt dann
+einen Fehler („plugin is not enabled with current consent“ im Log). Deshalb:
+
+- **Zum Arbeiten** das Release installieren (`orca plugin install Computerhof/orca-merge-review`, Schlüssel
+  `computerhof.merge-review`). Es hängt fest an einem Tag und ändert sich nur bei `orca plugin update`.
+- **Zum Entwickeln** einen eigenen Worktree als Dev-Plugin laden und das Release solange abschalten
+  (`orca plugin disable computerhof.merge-review`), sonst laufen Hooks, Panel und Status-Leiste doppelt.
+  Danach `orca plugin dev unload <ordner>` und `orca plugin enable computerhof.merge-review`.
+- Gespeicherte Daten (Testbefehle, beobachtete Quellen) hängen am Schlüssel: Dev-Plugin (`local.merge-review`) und
+  Release teilen sie nicht.
+
 ## Vor jedem PR
 
 ```sh
