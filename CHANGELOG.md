@@ -25,6 +25,11 @@ oder einer Capability-Erweiterung, die Nutzer neu freigeben müssen.
 - **Agenten-Prompts ohne Backticks:** Namen stehen in Anführungszeichen („feature“ bzw. “feature”), Befehle als
   Klartext; die Testausgabe im Reparatur-Auftrag ist mit `│` eingerückt statt in einem Markdown-Block.
 
+### Repository
+- **Typecheck schreibt keine `.js` mehr in `src/`:** Lief `npm run check` vor `orca plugin types .`, fehlte die
+  geerbte `.orca/types/tsconfig.json` samt `noEmit`, und `tsc -p .` legte trotz Fehlern neben jede Quelle eine
+  `.js`-Datei (nicht git-ignoriert, also leicht mit-committet). `tsconfig.json` setzt `noEmit` jetzt selbst.
+
 ## [0.5.0] - 2026-11-25
 
 ### Hinzugefügt
