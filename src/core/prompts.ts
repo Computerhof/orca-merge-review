@@ -1,6 +1,8 @@
 // The texts the plugin hands to agents. Pure functions, so they are tested and reviewed like code.
 // Agents read these as instructions: keep them short, concrete and free of anything secret.
-// The wording lives in messages.ts, in the plugin's current language.
+// The wording lives in messages.ts, in the plugin's current language. No backticks: names from Git
+// stand in quotation marks, commands as plain words. Whatever is typed into a terminal also goes
+// through typeable() (core/typeable.ts).
 import { m } from './messages.ts'
 import type { MergeInProgress, OperationKind } from '../types.ts'
 
@@ -10,7 +12,7 @@ export function reviewFeedbackPrompt(input: {
   path?: string
   note: string
 }): string {
-  const where = input.path ? ` in \`${input.path}\`` : ''
+  const where = input.path ? m.feedbackIn(input.path) : ''
   return [m.feedbackHead(input.source, input.target, where), '', input.note.trim(), '', m.feedbackTail].join('\n')
 }
 
@@ -55,9 +57,8 @@ export function testFixPrompt(input: {
     m.testFixHead(what, input.command, input.exitCode ?? '?'),
     '',
     m.testFixOutput,
-    '```',
-    ...input.tail.slice(-40),
-    '```',
+    // A margin instead of a Markdown fence: no backticks in prompts.
+    ...input.tail.slice(-40).map((line) => `│ ${line}`),
     '',
     m.testFixTask
   ].join('\n')

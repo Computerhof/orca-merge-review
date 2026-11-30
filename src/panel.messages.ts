@@ -98,7 +98,7 @@ export const m = messages({
 
     // --- stalled agent
     stalledTitle: 'Der gestartete Agent hat seinen Auftrag nicht bekommen',
-    stalledBody: 'Orca hat den Start-Auftrag nicht abgeschickt; der Agent wartet leer. Merge & Review kann ihn jetzt eintippen.',
+    stalledBody: 'Orca hat den Auftrag nicht abgeschickt; der Agent wartet leer. Merge & Review tippt ihn ein, sobald sich in seinem Terminal ein Agent gemeldet hat.',
     typeTask: 'Auftrag eintippen',
     typingTask: 'Tippe Auftrag …',
     taskSent: 'Auftrag an den Agenten geschickt.',
@@ -390,7 +390,7 @@ export const m = messages({
 
     // --- stalled agent
     stalledTitle: 'The started agent never got its task',
-    stalledBody: 'Orca did not send the start prompt; the agent is waiting idle. Merge & Review can type it in now.',
+    stalledBody: 'Orca did not send the task; the agent is waiting idle. Merge & Review types it in once an agent has reported in its terminal.',
     typeTask: 'Type the task',
     typingTask: 'Typing task …',
     taskSent: 'Task sent to the agent.',

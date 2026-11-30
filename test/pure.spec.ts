@@ -135,5 +135,5 @@ test('prompts name files and the rules', () => {
   const p = resolveConflictsPrompt({ target: 'main', source: 'feature', files: ['a.ts', 'b.ts'] })
   assert.match(p, /- a\.ts\n- b\.ts/)
   assert.match(p, /Committe NICHT/)
-  assert.match(reviewFeedbackPrompt({ target: 'main', source: 'f', path: 'x.ts', note: ' bitte fixen ' }), /in `x\.ts`:\n\nbitte fixen\n/)
+  assert.match(reviewFeedbackPrompt({ target: 'main', source: 'f', path: 'x.ts', note: ' bitte fixen ' }), /in „x\.ts“:\n\nbitte fixen\n/)
 })

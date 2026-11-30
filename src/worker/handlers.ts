@@ -463,6 +463,7 @@ export function registerHandlers(deps: Deps): void {
       try {
         await pending.retry(ws.info.id)
       } catch (error) {
+        if (error instanceof UserError) throw error // no agent reported in that terminal
         throw new UserError(m.typingRefused((error as Error).message))
       }
       return { ok: true as const }

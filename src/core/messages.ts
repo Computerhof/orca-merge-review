@@ -108,34 +108,35 @@ export const m = messages({
     // ---- prompts.ts: texts for agents
     feedbackHead: (source: string, target: string, where: string) =>
       `Review-Anmerkung aus Merge & Review (${source} → ${target})${where}:`,
+    feedbackIn: (path: string) => ` in „${path}“`,
     feedbackTail: 'Bitte umsetzen und committen. Kein Merge, kein Rebase, kein Push.',
     resolveIntro: (source: string, target: string) =>
-      `In diesem Workspace läuft ein Merge von \`${source}\` in \`${target}\` mit Konflikten in:`,
+      `In diesem Workspace läuft ein Merge von „${source}“ in „${target}“ mit Konflikten in:`,
     resolveTask: [
       'Aufgabe: Löse jeden Konflikt so auf, dass beide Absichten erhalten bleiben. Lies dazu die',
-      'Commits beider Seiten (`git log --merge`, `git diff`). Prüfe danach mit den Tests des Projekts.',
+      'Commits beider Seiten mit git log --merge und git diff. Prüfe danach mit den Tests des Projekts.',
       '',
       'Regeln:',
-      '- Entferne alle Konfliktmarker; markiere gelöste Dateien mit `git add <datei>`.',
+      '- Entferne alle Konfliktmarker und markiere jede gelöste Datei mit git add.',
       '- Committe NICHT, brich den Merge NICHT ab, kein reset/stash/checkout des ganzen Baums.',
       '- Schreibe am Ende eine kurze Zusammenfassung pro Datei: was du wie entschieden hast.',
       'Der Mensch prüft deine Auflösung in Merge & Review und schließt den Merge selbst ab.'
     ].join('\n'),
     resolveStep: (current: number, total: number, commit: string) => ` (Commit ${current} von ${total}: ${commit})`,
     resolveIntroRebase: (onto: string, branch: string, step: string) =>
-      `In diesem Workspace läuft ein Rebase von \`${branch}\` auf \`${onto}\`${step}, mit Konflikten in:`,
+      `In diesem Workspace läuft ein Rebase von „${branch}“ auf „${onto}“${step}, mit Konflikten in:`,
     resolveIntroPick: (commit: string, target: string, step: string) =>
-      `In diesem Workspace läuft ein Cherry-Pick von \`${commit}\` auf \`${target}\`${step}, mit Konflikten in:`,
+      `In diesem Workspace läuft ein Cherry-Pick von „${commit}“ auf „${target}“${step}, mit Konflikten in:`,
     resolveTaskStep: (kind: 'rebase' | 'cherry-pick') =>
       [
         'Aufgabe: Löse jeden Konflikt so auf, dass beide Absichten erhalten bleiben. Lies dazu den Commit, der gerade',
-        `angewendet wird (\`git show ${STEP_HEAD[kind]}\`), und \`git diff\`. Prüfe danach mit den Tests des Projekts.`,
+        `angewendet wird, mit git show ${STEP_HEAD[kind]} und git diff. Prüfe danach mit den Tests des Projekts.`,
         ...(kind === 'rebase'
           ? ['Achtung: Beim Rebase steht „ours“/HEAD für die Basis, auf die rebased wird, und „theirs“ für den gerade angewendeten Commit.']
           : []),
         '',
         'Regeln:',
-        '- Entferne alle Konfliktmarker; markiere gelöste Dateien mit `git add <datei>`.',
+        '- Entferne alle Konfliktmarker und markiere jede gelöste Datei mit git add.',
         `- Committe NICHT, setze den ${DE_OP[kind]} NICHT fort, überspringe und brich nichts ab (kein --continue/--skip/--abort),`,
         '  kein reset/stash/checkout des ganzen Baums.',
         '- Schreibe am Ende eine kurze Zusammenfassung pro Datei: was du wie entschieden hast.',
@@ -143,19 +144,19 @@ export const m = messages({
       ].join('\n'),
     watchLines: (base: string) =>
       [
-        `Merge-Wächter (Merge & Review): Prüfe, ob sich \`${base}\` noch sauber in diesen Branch mergen lässt.`,
+        `Merge-Wächter (Merge & Review): Prüfe, ob sich „${base}“ noch sauber in diesen Branch mergen lässt.`,
         '',
-        `1. \`git fetch --quiet\` (falls ein Remote existiert).`,
-        `2. \`git merge-tree --write-tree --name-only HEAD ${base}\` (bzw. den Remote-Branch, falls neuer).`,
+        `1. git fetch --quiet (falls ein Remote existiert).`,
+        `2. git merge-tree --write-tree --name-only HEAD ${base} (bzw. mit dem Remote-Branch, falls neuer).`,
         '3. Exit 0: antworte nur „sauber“ mit der Zahl neuer Commits auf der Base.',
         '   Exit 1: nenne die betroffenen Dateien und je in einem Satz, welche Commits kollidieren.',
         '',
         'Ändere nichts: kein Merge, kein Commit, kein Checkout, kein Push.'
       ].join('\n'),
-    testFixAfterMerge: (source: string, target: string) => `Nach dem Merge von \`${source}\` in \`${target}\``,
-    testFixOn: (target: string) => `Auf \`${target}\``,
+    testFixAfterMerge: (source: string, target: string) => `Nach dem Merge von „${source}“ in „${target}“`,
+    testFixOn: (target: string) => `Auf „${target}“`,
     testFixHead: (what: string, command: string, exit: number | string) =>
-      `${what} schlagen die Tests fehl (Merge & Review): \`${command}\` endete mit Exit ${exit}.`,
+      `${what} schlagen die Tests fehl (Merge & Review): Der Testbefehl endete mit Exit ${exit}. Testbefehl: ${command}`,
     testFixOutput: 'Letzte Ausgabe:',
     testFixTask: [
       'Aufgabe: Finde die Ursache und behebe sie, bis der Befehl grün ist. Committe die Korrektur als',
@@ -164,13 +165,13 @@ export const m = messages({
     ].join('\n'),
     hintOpen: (n: number) => `${n} Datei(en) haben noch Konflikte. `,
     hint: (tag: string, source: string, open: string) =>
-      `${tag} In diesem Workspace läuft ein Merge von \`${source}\`. ${open}` +
+      `${tag} In diesem Workspace läuft ein Merge von „${source}“. ${open}` +
       'Merge nicht abbrechen, nicht committen, kein reset/stash/checkout des ganzen Baums; ' +
-      'gelöste Dateien nur mit `git add` markieren. Der Mensch schließt den Merge in Merge & Review ab.',
+      'gelöste Dateien nur mit git add markieren. Der Mensch schließt den Merge in Merge & Review ab.',
     hintStep: (tag: string, kind: 'rebase' | 'cherry-pick', source: string, open: string) =>
-      `${tag} In diesem Workspace läuft ein ${DE_OP[kind]} ${kind === 'rebase' ? 'auf' : 'von'} \`${source}\`. ${open}` +
+      `${tag} In diesem Workspace läuft ein ${DE_OP[kind]} ${kind === 'rebase' ? 'auf' : 'von'} „${source}“. ${open}` +
       `${DE_OP[kind]} nicht fortsetzen, nicht überspringen, nicht abbrechen (kein --continue/--skip/--abort), nicht committen, ` +
-      'kein reset/stash/checkout des ganzen Baums; gelöste Dateien nur mit `git add` markieren. ' +
+      'kein reset/stash/checkout des ganzen Baums; gelöste Dateien nur mit git add markieren. ' +
       `Der Mensch setzt den ${DE_OP[kind]} in Merge & Review fort.`,
 
     // ---- readiness.ts
@@ -300,53 +301,54 @@ export const m = messages({
     // ---- prompts.ts
     feedbackHead: (source: string, target: string, where: string) =>
       `Review note from Merge & Review (${source} → ${target})${where}:`,
+    feedbackIn: (path: string) => ` in “${path}”`,
     feedbackTail: 'Please implement it and commit. No merge, no rebase, no push.',
     resolveIntro: (source: string, target: string) =>
-      `A merge of \`${source}\` into \`${target}\` is in progress in this workspace, with conflicts in:`,
+      `A merge of “${source}” into “${target}” is in progress in this workspace, with conflicts in:`,
     resolveTask: [
       'Task: Resolve every conflict so that both intentions are kept. Read the commits',
-      'of both sides (`git log --merge`, `git diff`). Then check with the project\'s tests.',
+      'of both sides with git log --merge and git diff. Then check with the project\'s tests.',
       '',
       'Rules:',
-      '- Remove all conflict markers; mark resolved files with `git add <file>`.',
+      '- Remove all conflict markers and mark each resolved file with git add.',
       '- Do NOT commit, do NOT abort the merge, no reset/stash/checkout of the whole tree.',
       '- At the end, write a short summary per file: what you decided and how.',
       'The human reviews your resolution in Merge & Review and finishes the merge themselves.'
     ].join('\n'),
     resolveStep: (current: number, total: number, commit: string) => ` (commit ${current} of ${total}: ${commit})`,
     resolveIntroRebase: (onto: string, branch: string, step: string) =>
-      `A rebase of \`${branch}\` onto \`${onto}\`${step} is in progress in this workspace, with conflicts in:`,
+      `A rebase of “${branch}” onto “${onto}”${step} is in progress in this workspace, with conflicts in:`,
     resolveIntroPick: (commit: string, target: string, step: string) =>
-      `A cherry-pick of \`${commit}\` onto \`${target}\`${step} is in progress in this workspace, with conflicts in:`,
+      `A cherry-pick of “${commit}” onto “${target}”${step} is in progress in this workspace, with conflicts in:`,
     resolveTaskStep: (kind: 'rebase' | 'cherry-pick') =>
       [
         'Task: Resolve every conflict so that both intentions are kept. Read the commit being',
-        `applied (\`git show ${STEP_HEAD[kind]}\`) and \`git diff\`. Then check with the project's tests.`,
+        `applied with git show ${STEP_HEAD[kind]} and git diff. Then check with the project's tests.`,
         ...(kind === 'rebase'
           ? ['Note: during a rebase, "ours"/HEAD is the base being rebased onto and "theirs" the commit being applied.']
           : []),
         '',
         'Rules:',
-        '- Remove all conflict markers; mark resolved files with `git add <file>`.',
+        '- Remove all conflict markers and mark each resolved file with git add.',
         `- Do NOT commit, do NOT continue, skip or abort the ${EN_OP[kind]} (no --continue/--skip/--abort),`,
         '  no reset/stash/checkout of the whole tree.',
         '- At the end, write a short summary per file: what you decided and how.',
         `The human reviews your resolution in Merge & Review and continues the ${EN_OP[kind]} themselves.`
       ].join('\n'),
     watchLines: (base: string) => [
-      `Merge watch (Merge & Review): Check whether \`${base}\` still merges cleanly into this branch.`,
+      `Merge watch (Merge & Review): Check whether “${base}” still merges cleanly into this branch.`,
       '',
-      `1. \`git fetch --quiet\` (if a remote exists).`,
-      `2. \`git merge-tree --write-tree --name-only HEAD ${base}\` (or the remote branch, if it is newer).`,
+      `1. git fetch --quiet (if a remote exists).`,
+      `2. git merge-tree --write-tree --name-only HEAD ${base} (or with the remote branch, if it is newer).`,
       '3. Exit 0: answer only "clean" with the number of new commits on the base.',
       '   Exit 1: name the affected files and, in one sentence each, which commits collide.',
       '',
       'Change nothing: no merge, no commit, no checkout, no push.'
     ].join('\n'),
-    testFixAfterMerge: (source: string, target: string) => `After merging \`${source}\` into \`${target}\``,
-    testFixOn: (target: string) => `On \`${target}\``,
+    testFixAfterMerge: (source: string, target: string) => `After merging “${source}” into “${target}”`,
+    testFixOn: (target: string) => `On “${target}”`,
     testFixHead: (what: string, command: string, exit: number | string) =>
-      `${what}, the tests fail (Merge & Review): \`${command}\` ended with exit ${exit}.`,
+      `${what}, the tests fail (Merge & Review): the test command ended with exit ${exit}. Test command: ${command}`,
     testFixOutput: 'Last output:',
     testFixTask: [
       'Task: Find the cause and fix it until the command is green. Commit the fix as its',
@@ -355,13 +357,13 @@ export const m = messages({
     ].join('\n'),
     hintOpen: (n: number) => `${plural(n, 'file still has', 'files still have')} conflicts. `,
     hint: (tag: string, source: string, open: string) =>
-      `${tag} A merge of \`${source}\` is in progress in this workspace. ${open}` +
+      `${tag} A merge of “${source}” is in progress in this workspace. ${open}` +
       'Do not abort the merge, do not commit, no reset/stash/checkout of the whole tree; ' +
-      'mark resolved files only with `git add`. The human finishes the merge in Merge & Review.',
+      'mark resolved files only with git add. The human finishes the merge in Merge & Review.',
     hintStep: (tag: string, kind: 'rebase' | 'cherry-pick', source: string, open: string) =>
-      `${tag} A ${EN_OP[kind]} ${kind === 'rebase' ? 'onto' : 'of'} \`${source}\` is in progress in this workspace. ${open}` +
+      `${tag} A ${EN_OP[kind]} ${kind === 'rebase' ? 'onto' : 'of'} “${source}” is in progress in this workspace. ${open}` +
       `Do not continue, skip or abort the ${EN_OP[kind]} (no --continue/--skip/--abort), do not commit, ` +
-      'no reset/stash/checkout of the whole tree; mark resolved files only with `git add`. ' +
+      'no reset/stash/checkout of the whole tree; mark resolved files only with git add. ' +
       `The human continues the ${EN_OP[kind]} in Merge & Review.`,
 
     // ---- readiness.ts
