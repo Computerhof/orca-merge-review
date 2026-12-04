@@ -7,6 +7,11 @@ oder einer Capability-Erweiterung, die Nutzer neu freigeben müssen.
 
 ## [Unreleased]
 
+### Repository
+- **Dependabot-Wartezeit:** `.github/dependabot.yml` setzt für `npm` und `github-actions` `cooldown: default-days: 7`.
+  Dependabot schlägt Versions-Updates erst vor, wenn die Zielversion mindestens 7 Tage veröffentlicht ist (Schutz vor
+  frisch kompromittierten Paketen). Security-Updates sind davon nicht betroffen.
+
 ### Dokumentation
 - CONTRIBUTING: Release zum Arbeiten installieren, Dev-Plugin nur in einem eigenen Worktree; ein Versionswechsel im
   Dev-Ordner schaltet das Plugin bis zur neuen Freigabe ab.
